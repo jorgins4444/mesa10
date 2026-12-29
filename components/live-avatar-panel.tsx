@@ -3,98 +3,105 @@
 import { useEffect, useRef, useState } from "react";
 import { LiveAvatarSession } from "@heygen/liveavatar-web-sdk";
 import { LoaderCircle, Play, Radio, Square } from "lucide-react";
+import { participants } from "@/lib/participants";
 
-type Status = "idle" | "connecting" | "connected" | "stopping" | "error";
+type TileStatus = "idle" | "connecting" | "connected" | "error";
+type TileState = { status: TileStatus; message?: string };
 
 export default function LiveAvatarPanel() {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const sessionRef = useRef<LiveAvatarSession | null>(null);
-  const [status, setStatus] = useState<Status>("idle");
-  const [message, setMessage] = useState("Conecte um avatar de demonstração à sala.");
+  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const sessions = useRef<Record<string, LiveAvatarSession>>({});
+  const [states, setStates] = useState<Record<string, TileState>>({});
+  const [starting, setStarting] = useState(false);
 
-  async function startSession() {
-    if (status === "connecting" || status === "connected") return;
-    setStatus("connecting");
-    setMessage("Solicitando uma sessão segura à LiveAvatar...");
-
+  async function startParticipant(participantId: string) {
+    if (sessions.current[participantId]) return;
+    setStates((old) => ({ ...old, [participantId]: { status: "connecting" } }));
+    let session: LiveAvatarSession | null = null;
     try {
-      const tokenResponse = await fetch("/api/liveavatar/session", { method: "POST" });
-      const tokenPayload = await tokenResponse.json();
-      if (!tokenResponse.ok || !tokenPayload.sessionToken) {
-        throw new Error(tokenPayload.error || "Não foi possível criar a sessão.");
-      }
-
-      const session = new LiveAvatarSession(tokenPayload.sessionToken, {
-        autoKeepAlive: true,
-        voiceChat: { autoStart: false },
+      const response = await fetch("/api/liveavatar/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ participantId }),
       });
-      sessionRef.current = session;
+      const payload = await response.json();
+      if (!response.ok || !payload.sessionToken) throw new Error(payload.error || "Não foi possível criar a sessão.");
+      session = new LiveAvatarSession(payload.sessionToken, { autoKeepAlive: true, voiceChat: { autoStart: false } });
+      sessions.current[participantId] = session;
       await session.start();
-
-      if (!videoRef.current) throw new Error("O espaço de vídeo não está disponível.");
-      await session.attach(videoRef.current);
-      setStatus("connected");
-      setMessage("Avatar conectado. A transmissão de vídeo está ativa.");
+      const video = videoRefs.current[participantId];
+      if (!video) throw new Error("O elemento de vídeo não está disponível.");
+      session.attach(video);
+      setStates((old) => ({ ...old, [participantId]: { status: "connected" } }));
     } catch (error) {
-      console.error("LiveAvatar session error:", error);
-      const current = sessionRef.current;
-      sessionRef.current = null;
-      if (current) await current.stop().catch(() => undefined);
-      setStatus("error");
-      setMessage(error instanceof Error ? error.message : "Falha ao iniciar o avatar.");
+      if (session) {
+        delete sessions.current[participantId];
+        await session.stop().catch(() => undefined);
+      }
+      setStates((old) => ({ ...old, [participantId]: { status: "error", message: error instanceof Error ? error.message : "Falha ao conectar." } }));
     }
   }
 
-  async function stopSession() {
-    const session = sessionRef.current;
-    if (!session) {
-      setStatus("idle");
-      return;
-    }
-    setStatus("stopping");
-    sessionRef.current = null;
-    try {
-      await session.stop();
-    } catch (error) {
-      console.error("LiveAvatar stop error:", error);
-    } finally {
-      setStatus("idle");
-      setMessage("Sessão do avatar encerrada.");
-      if (videoRef.current) videoRef.current.srcObject = null;
-    }
+  async function startAll() {
+    if (starting) return;
+    setStarting(true);
+    await Promise.allSettled(participants.map((participant) => startParticipant(participant.id)));
+    setStarting(false);
   }
 
-  useEffect(() => {
-    return () => {
-      const session = sessionRef.current;
-      sessionRef.current = null;
-      if (session) void session.stop().catch(() => undefined);
-    };
+  async function stopAll() {
+    const active = Object.values(sessions.current);
+    sessions.current = {};
+    await Promise.allSettled(active.map((session) => session.stop()));
+    Object.values(videoRefs.current).forEach((video) => { if (video) video.srcObject = null; });
+    setStates({});
+  }
+
+  useEffect(() => () => {
+    const active = Object.values(sessions.current);
+    sessions.current = {};
+    active.forEach((session) => void session.stop().catch(() => undefined));
   }, []);
 
-  const busy = status === "connecting" || status === "stopping";
+  const connected = Object.values(states).filter((state) => state.status === "connected").length;
+  const hasActive = Object.keys(sessions.current).length > 0;
 
   return (
-    <section className="liveavatar-panel">
-      <div className="liveavatar-copy">
-        <div className="liveavatar-heading"><Radio size={15} /> AVATAR EM TEMPO REAL <span className={status === "connected" ? "liveavatar-dot active" : "liveavatar-dot"} /></div>
-        <p>{message}</p>
-        <div className="liveavatar-actions">
-          {status === "connected" ? (
-            <button className="liveavatar-stop" onClick={stopSession}><Square size={13} /> Encerrar avatar</button>
-          ) : (
-            <button className="liveavatar-start" onClick={startSession} disabled={busy}>
-              {busy ? <LoaderCircle className="spin" size={14} /> : <Play size={14} />}
-              {status === "error" ? "Tentar novamente" : "Conectar avatar LiveAvatar"}
-            </button>
-          )}
-          {status === "connected" && <span className="liveavatar-status">CONECTADO</span>}
+    <section className="liveavatar-board">
+      <div className="liveavatar-board-head">
+        <div>
+          <div className="liveavatar-heading"><Radio size={15} /> DEZ TRANSMISSÕES LIVEAVATAR</div>
+          <p>{connected} de 10 avatares conectados. As sessões são iniciadas individualmente em paralelo.</p>
         </div>
+        {hasActive ? <button className="liveavatar-stop" onClick={stopAll}><Square size={13} /> Encerrar transmissões</button> : (
+          <button className="liveavatar-start" onClick={startAll} disabled={starting}>
+            {starting ? <LoaderCircle className="spin" size={14} /> : <Play size={14} />}
+            {starting ? "Conectando os dez..." : "Ativar as 10 transmissões"}
+          </button>
+        )}
       </div>
-      <div className="liveavatar-video-wrap">
-        <video ref={videoRef} className="liveavatar-video" autoPlay playsInline muted />
-        {status !== "connected" && <div className="liveavatar-placeholder"><Radio size={22} /><span>VÍDEO DO AVATAR</span></div>}
+      <div className="liveavatar-grid">
+        {participants.map((participant) => {
+          const state = states[participant.id] || { status: "idle" as const };
+          return (
+            <article className={`liveavatar-tile ${state.status}`} key={participant.id}>
+              <div className="liveavatar-tile-video">
+                <video ref={(element) => { videoRefs.current[participant.id] = element; }} autoPlay playsInline muted />
+                {state.status !== "connected" && <div className="liveavatar-tile-placeholder">
+                  {state.status === "connecting" ? <LoaderCircle className="spin" size={19} /> : <Radio size={19} />}
+                  <span>{state.status === "connecting" ? "CONECTANDO" : state.status === "error" ? "FALHA NA CONEXÃO" : "AGUARDANDO TRANSMISSÃO"}</span>
+                </div>}
+              </div>
+              <div className="liveavatar-tile-meta">
+                <div><b>{participant.name}</b><small>{participant.role}</small></div>
+                <span className={`liveavatar-state ${state.status}`}>{state.status === "connected" ? "AO VIVO" : state.status === "connecting" ? "CONECTANDO" : state.status === "error" ? "ERRO" : "OFFLINE"}</span>
+              </div>
+              {state.message && <p className="liveavatar-tile-error">{state.message}</p>}
+            </article>
+          );
+        })}
       </div>
+      <p className="liveavatar-cost-note">Atenção: dez sessões LITE ativas consomem aproximadamente 10 créditos por minuto no total. O consumo começa quando cada sessão é iniciada e termina ao encerrar as transmissões.</p>
     </section>
   );
 }
