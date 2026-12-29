@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { participants } from "@/lib/participants";
 
-const LIVEAVATAR_API = "https://api.liveavatar.com";\ntype PublicAvatar = { id: string; name?: string; type?: string; is_expired?: boolean };
+const LIVEAVATAR_API = "https://api.liveavatar.com";
+type PublicAvatar = { id: string; name?: string; type?: string; is_expired?: boolean };
 const SANDBOX_AVATAR_ID = "dd73ea75-1218-4ef3-92ce-606d5f7fbc0a";
 const AVATAR_IDS: Record<string, string> = {
   strategist: "10ba14ab-3911-4b89-8dfd-86b5ba25876f",
@@ -28,9 +29,8 @@ async function getPublicStockAvatar(apiKey: string) {
   if (!response.ok) throw new Error(`Não foi possível listar avatares públicos (HTTP ${response.status}).`);
   const avatars = payload?.data?.results;
   if (!Array.isArray(avatars)) throw new Error("A LiveAvatar não retornou a lista de avatares públicos.");
-  const available = avatars.find((avatar: any) =>
-    typeof avatar?.id === "string" && avatar.is_expired !== true &&
-    avatar.type === "VIDEO"
+  const available = (avatars as PublicAvatar[]).find((avatar) =>
+    typeof avatar.id === "string" && avatar.is_expired !== true && avatar.type === "VIDEO"
   );
   if (!available) throw new Error("Nenhum avatar público disponível foi encontrado na sua conta LiveAvatar.");
   return { id: available.id, name: available.name || "Avatar stock público" };
@@ -61,7 +61,6 @@ export async function POST(request: NextRequest) {
   let avatarId: string;
   let avatarName = participant.name;
   if (sandbox) {
-    // Sandbox has only one official avatar and allows only one concurrent session.
     avatarId = SANDBOX_AVATAR_ID;
     avatarName = "LiveAvatar Sandbox";
   } else if (participant.id === "challenger") {
