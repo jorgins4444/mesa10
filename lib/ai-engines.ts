@@ -32,7 +32,10 @@ export async function getFreeEngineAssignments(): Promise<Record<string, FreeEng
         const prompt = Number(model?.pricing?.prompt);
         const completion = Number(model?.pricing?.completion);
         return model?.isFree === true && prompt === 0 && completion === 0 &&
-          typeof model?.id === "string" && !model.id.startsWith("kilo-auto/");
+          typeof model?.id === "string" && !model.id.startsWith("kilo-auto/") &&
+          model.id !== "scaledown/toolcall" &&
+          model?.architecture?.input_modalities?.includes("text") &&
+          model?.architecture?.output_modalities?.includes("text");
       })
       .map((model: any) => ({ id: model.id, name: model.name || model.id, free: true as const }))
       .sort((a: FreeEngine, b: FreeEngine) => a.id.localeCompare(b.id));
