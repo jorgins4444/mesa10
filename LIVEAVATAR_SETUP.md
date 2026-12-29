@@ -9,7 +9,7 @@ Cadastre estas variáveis na Vercel em **Settings → Environment Variables**:
 - `LIVEAVATAR_API_KEY`: API key criada no painel LiveAvatar. É um segredo de servidor; nunca use o prefixo `NEXT_PUBLIC_`.
 - `LIVEAVATAR_SANDBOX`: defina `false` para usar os dez Avatar IDs abaixo. O Sandbox aceita apenas o avatar oficial de demonstração, não os IDs personalizados/stock do conselho.
 
-Os nove IDs fornecidos pelo proprietário estão mapeados no servidor na ordem dos participantes. A Contestadora usa o avatar stock público **Alessandra in Black Suit (landscape)**, ID `9c59a215-4c9f-478f-9d95-edca74c7b0d0`. Não é necessário criar dez variáveis de ambiente para os IDs.
+Os nove IDs fornecidos pelo proprietário estão mapeados no servidor na ordem dos participantes. Para A Contestadora, o servidor consulta `GET /v1/avatars/public` e escolhe um avatar público disponível. Se preferir fixar um avatar específico, configure `LIVEAVATAR_CHALLENGER_AVATAR_ID` com um ID obtido no painel/API LiveAvatar. Nenhum ID de avatar stock é inventado ou presumido.
 
 Não cole a API key em código, GitHub, mensagens ou variáveis públicas do navegador.
 
@@ -28,11 +28,11 @@ Não cole a API key em código, GitHub, mensagens ou variáveis públicas do nav
 - O Web SDK oficial `@heygen/liveavatar-web-sdk` inicia/encerra as sessões e conecta os vídeos WebRTC.
 - O painel exibe dez vídeos simultâneos, com estado individual de conexão e encerramento conjunto.
 - A API key principal permanece exclusivamente no servidor.
-- Dez sessões LITE simultâneas consomem aproximadamente **10 créditos por minuto no total**. O custo efetivo depende do plano e dos créditos disponíveis.
+- Cada sessão LITE consome 1 crédito por minuto. O plano Free da LiveAvatar informa 10 créditos/mês, máximo de 1 sessão simultânea e máximo de 2 minutos por sessão. Planos Essential e Business informam concorrência ilimitada; confirme limites e preços no painel antes de ativar dez vídeos.
 
 **Importante:** esta etapa conecta e exibe as dez transmissões. Para os avatares falarem com as respostas das dez IAs, ainda precisamos conectar os modelos de linguagem e o pipeline TTS do MESA 10 ao WebSocket de áudio de cada sessão. A LiveAvatar LITE exige áudio PCM 16-bit, mono, 24 kHz, codificado em Base64. A fala sincronizada ainda não está implementada nem validada. As sessões não iniciam automaticamente ao abrir a página; o usuário precisa acionar o botão.
 
-A disponibilidade e o número de sessões simultâneas também dependem do plano, permissões, créditos e limites da conta LiveAvatar.
+A disponibilidade e o número de sessões simultâneas dependem do plano, permissões, créditos e limites da conta LiveAvatar. A aplicação assume uma sessão simultânea por padrão. Para uma conta com direito a dez sessões, configure `LIVEAVATAR_MAX_CONCURRENCY=10` na Vercel. Não aumente esse valor no plano Free.
 
 ## Referências
 
@@ -46,12 +46,13 @@ A disponibilidade e o número de sessões simultâneas também dependem do plano
 
 ## Motores de IA gratuitos
 
-A MESA 10 agora consulta dinamicamente o catálogo de modelos do Kilo Gateway, um dos gateways incluídos no ecossistema FreeLLM. A seleção filtra modelos marcados como gratuitos e com preço zero para entrada e saída; cada assento recebe um modelo disponível. Se um modelo falhar, a rota tenta `kilo-auto/free`.
+A MESA 10 agora consulta dinamicamente o catálogo de modelos do Kilo Gateway, um provedor incluído no catálogo de FreeLLM. A seleção filtra modelos marcados como gratuitos e com preço zero para entrada e saída; cada assento recebe um modelo disponível. Se um modelo falhar, a rota tenta `kilo-auto/free`.
 
 - Gateway padrão: `https://api.kilo.ai/api/gateway`.
 - Catálogo público: `GET /models`.
 - Geração: `POST /chat/completions`.
-- Não é necessária chave para os modelos gratuitos anônimos do Kilo; se possuir uma, pode cadastrá-la como `KILO_API_KEY`.
+- Não é necessária chave para as rotas gratuitas anônimas do Kilo; se possuir uma, pode cadastrá-la como `KILO_API_KEY`.
+- Variáveis opcionais: `FREELLM_BASE_URL` (sobrescreve o gateway padrão) e `FREELLM_API_KEY` (chave unificada do seu gateway FreeLLM auto-hospedado).
 - Se você hospedar seu próprio gateway FreeLLM/FreeLLMAPI, pode substituir o endereço com `FREELLM_BASE_URL` e informar a chave unificada em `FREELLM_API_KEY`. A URL precisa estar acessível publicamente a partir da Vercel.
 
 O painel da reunião mostra o modelo atribuído a cada conselheiro, o estado da resposta e a transcrição. Ao iniciar a reunião, o primeiro conselheiro responde; **Próximo participante** chama o motor correspondente e inclui as falas anteriores no contexto.
