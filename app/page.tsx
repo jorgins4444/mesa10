@@ -118,7 +118,7 @@ export default function Home() {
     <div className="heading"><div><label>SEU CONSELHO, SUAS REGRAS</label><h1>Sala de reuniões</h1><p>Dez perspectivas artificiais. Uma conversa conduzida por você.</p></div><span className="pill"><i className={live?"green":"gray"}/>{live?"REUNIÃO EM ANDAMENTO":"AGUARDANDO REUNIÃO"}</span></div>
     <section className="meeting">
      <div className="meethead"><div><label>MESA REDONDA · 11 ASSENTOS</label><h2>{topic?topic.title:"A próxima grande discussão começa aqui."}</h2><p>{topic?topic.category:"Prepare a sala e reúna as dez inteligências para um debate."}</p></div><div className="round"><small>RODADA</small><b>{String(round).padStart(2,"0")}</b></div></div>
-     {live&&<LiveAvatarPanel/>}
+     {live&&<LiveAvatarPanel activeParticipantId={turn>=0?participants[turn].id:undefined}/>}
      <section className="ai-engine-board">
       <div className="ai-engine-head"><div><div className="ai-engine-title"><BrainCircuit size={15}/> DEZ MOTORES DE INTELIGÊNCIA ARTIFICIAL</div><p>Modelos gratuitos atribuídos aos especialistas · {engineProvider}</p></div><span className="ai-free-label">FREE</span></div>
       <div className="ai-engine-grid">
