@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { participants } from "@/lib/participants";
 
 const LIVEAVATAR_API = "https://api.liveavatar.com";
-const SANDBOX_AVATAR_ID = "dd73ea75-1218-4ef3-92ce-606d5f7fbc0a";
 const AVATAR_IDS: Record<string, string> = {
   strategist: "10ba14ab-3911-4b89-8dfd-86b5ba25876f",
   economist: "472494ca-9ca7-4ed3-abc2-4bb7f5bd3d45",
@@ -22,33 +22,56 @@ export async function POST(request: NextRequest) {
   if (!apiKey) {
     return NextResponse.json({ error: "Configure LIVEAVATAR_API_KEY nas variáveis de ambiente do servidor." }, { status: 503 });
   }
+
   const body = await request.json().catch(() => null);
-  const participantId = typeof body?.participantId === "string" ? body.participantId : "";
+  const rawId = body?.participantId ?? body?.participant_id ?? body?.id ?? body?.participantName;
+  const normalizedId = typeof rawId === "string" ? rawId.trim().toLowerCase() : "";
+  const participant = participants.find((item) =>
+    item.id.toLowerCase() === normalizedId || item.name.toLowerCase() === normalizedId
+  );
+  const participantId = participant?.id || normalizedId;
   const avatarId = AVATAR_IDS[participantId];
-  if (!avatarId) return NextResponse.json({ error: "Participante ou Avatar ID não configurado." }, { status: 400 });
-  if (sandbox && avatarId !== SANDBOX_AVATAR_ID) {
-    return NextResponse.json({ error: "O modo Sandbox não aceita estes Avatar IDs. Para usar os dez avatares, altere LIVEAVATAR_SANDBOX para false na Vercel. As sessões LITE consomem créditos." }, { status: 409 });
+
+  if (!avatarId) {
+    console.warn("LiveAvatar participant mapping mismatch:", { received: rawId, normalizedId });
+    return NextResponse.json({
+      error: "Participante não reconhecido. A requisição não corresponde aos IDs cadastrados na MESA 10.",
+      received: typeof rawId === "string" ? rawId : null,
+      acceptedIds: participants.map((item) => item.id),
+    }, { status: 400 });
   }
+
+  if (sandbox) {
+    return NextResponse.json({
+      error: "LIVEAVATAR_SANDBOX está como true. Os dez avatares personalizados exigem LIVEAVATAR_SANDBOX=false no Preview da Vercel.",
+      participantId,
+    }, { status: 409 });
+  }
+
   try {
     const response = await fetch(`${LIVEAVATAR_API}/v1/sessions/token`, {
       method: "POST",
       headers: { "X-API-KEY": apiKey, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ mode: "LITE", avatar_id: avatarId, is_sandbox: sandbox }),
+      body: JSON.stringify({ mode: "LITE", avatar_id: avatarId, is_sandbox: false }),
       cache: "no-store",
     });
     const payload = await response.json().catch(() => null);
     if (!response.ok) {
-      console.error("LiveAvatar token request failed:", response.status);
-      return NextResponse.json({ error: "A LiveAvatar recusou a sessão. Verifique o Avatar ID, os créditos e o plano." }, { status: response.status >= 400 && response.status < 600 ? response.status : 502 });
+      console.error("LiveAvatar token request failed:", response.status, participantId);
+      return NextResponse.json({
+        error: "A LiveAvatar recusou esta sessão. Verifique se o Avatar ID está disponível na sua conta e se há créditos.",
+        participantId,
+        upstreamStatus: response.status,
+      }, { status: response.status >= 400 && response.status < 600 ? response.status : 502 });
     }
     const sessionToken = payload?.data?.session_token;
     if (!sessionToken) {
       console.error("LiveAvatar token response did not include data.session_token");
-      return NextResponse.json({ error: "A LiveAvatar não retornou um token de sessão válido." }, { status: 502 });
+      return NextResponse.json({ error: "A LiveAvatar não retornou um token de sessão válido.", participantId }, { status: 502 });
     }
-    return NextResponse.json({ sessionToken, sessionId: payload?.data?.session_id ?? null });
+    return NextResponse.json({ sessionToken, sessionId: payload?.data?.session_id ?? null, participantId });
   } catch (error) {
     console.error("LiveAvatar connection error:", error);
-    return NextResponse.json({ error: "Não foi possível conectar à LiveAvatar." }, { status: 502 });
+    return NextResponse.json({ error: "Não foi possível conectar à LiveAvatar.", participantId }, { status: 502 });
   }
 }
