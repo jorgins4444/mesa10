@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { participants } from "@/lib/participants";
 
-const LIVEAVATAR_API = "https://api.liveavatar.com";
+const LIVEAVATAR_API = "https://api.liveavatar.com";\ntype PublicAvatar = { id: string; name?: string; type?: string; is_expired?: boolean };
 const SANDBOX_AVATAR_ID = "dd73ea75-1218-4ef3-92ce-606d5f7fbc0a";
 const AVATAR_IDS: Record<string, string> = {
   strategist: "10ba14ab-3911-4b89-8dfd-86b5ba25876f",
@@ -33,7 +33,7 @@ async function getPublicStockAvatar(apiKey: string) {
     avatar.type === "VIDEO"
   );
   if (!available) throw new Error("Nenhum avatar público disponível foi encontrado na sua conta LiveAvatar.");
-  return { id: available.id as string, name: String(available.name || "Avatar stock público") };
+  return { id: available.id, name: available.name || "Avatar stock público" };
 }
 
 export async function POST(request: NextRequest) {
