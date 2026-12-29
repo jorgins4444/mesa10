@@ -1,3 +1,4 @@
+// FreeLLM/Kilo gateway integration. Keep this file as real multiline TypeScript source.
 import { participants } from "@/lib/participants";
 
 export type FreeEngine = { id: string; name: string; free: true };
