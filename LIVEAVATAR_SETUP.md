@@ -1,0 +1,38 @@
+# LiveAvatar — configuração do MESA 10
+
+A integração inicial usa o modo **LITE** da LiveAvatar. Nesse modo, o MESA 10 continua responsável pelos modelos de linguagem e pela geração de voz; a LiveAvatar entrega o vídeo do avatar sincronizado com o áudio recebido.
+
+## Variáveis de ambiente
+
+Cadastre estas variáveis no projeto da Vercel em **Settings → Environment Variables** e faça um novo deployment:
+
+- `LIVEAVATAR_API_KEY`: API key criada no painel LiveAvatar. É um segredo de servidor; nunca use o prefixo `NEXT_PUBLIC_`.
+- `LIVEAVATAR_SANDBOX`: `true` para teste sem consumir créditos. Para produção, defina `false`.
+- `LIVEAVATAR_AVATAR_ID`: ID de um avatar da sua conta. Pode ficar vazio no Sandbox, que usa o avatar de teste oficial.
+
+Não cole a API key em código, GitHub, mensagens ou variáveis públicas do navegador.
+
+## Como testar
+
+1. Configure `LIVEAVATAR_API_KEY` e mantenha `LIVEAVATAR_SANDBOX=true`.
+2. Publique um Preview da branch `feature/liveavatar-integration`.
+3. Inicie uma reunião e clique em **Conectar avatar LiveAvatar**.
+4. Autorize a conexão de vídeo no navegador, se solicitado.
+5. Clique em **Encerrar avatar** para finalizar a sessão.
+
+## Escopo desta primeira integração
+
+- A API Route `POST /api/liveavatar/session` cria o token LITE no servidor.
+- O Web SDK oficial `@heygen/liveavatar-web-sdk` inicia/encerra a sessão e conecta o vídeo WebRTC.
+- O painel de reunião exibe o vídeo do avatar e seu estado de conexão.
+- O token da sessão é entregue ao navegador; a API key principal permanece no servidor.
+
+**Importante:** esta etapa conecta e exibe a transmissão do avatar. Para fazê-lo falar com as respostas das dez IAs, ainda precisamos conectar o pipeline TTS do MESA 10 ao WebSocket de áudio da sessão. A LiveAvatar LITE exige áudio PCM 16-bit, mono, 24 kHz, codificado em Base64; a integração de TTS/áudio será uma etapa separada. Não considerar a fala sincronizada como validada até esse teste.
+
+## Referências
+
+- https://docs.liveavatar.com/docs/lite-mode/overview
+- https://docs.liveavatar.com/docs/lite-mode/lifecycle
+- https://docs.liveavatar.com/docs/lite-mode/events
+- https://docs.liveavatar.com/api-reference/sessions/create-session-token
+- https://github.com/heygen-com/liveavatar-web-sdk
