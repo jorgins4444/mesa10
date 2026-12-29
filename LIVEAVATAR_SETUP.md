@@ -42,3 +42,20 @@ A disponibilidade e o número de sessões simultâneas também dependem do plano
 - https://docs.liveavatar.com/api-reference/sessions/create-session-token
 - https://docs.liveavatar.com/api-reference/avatar/list-public-avatars
 - https://github.com/heygen-com/liveavatar-web-sdk
+
+
+## Motores de IA gratuitos
+
+A MESA 10 agora consulta dinamicamente o catálogo de modelos do Kilo Gateway, um dos gateways incluídos no ecossistema FreeLLM. A seleção filtra modelos marcados como gratuitos e com preço zero para entrada e saída; cada assento recebe um modelo disponível. Se um modelo falhar, a rota tenta `kilo-auto/free`.
+
+- Gateway padrão: `https://api.kilo.ai/api/gateway`.
+- Catálogo público: `GET /models`.
+- Geração: `POST /chat/completions`.
+- Não é necessária chave para os modelos gratuitos anônimos do Kilo; se possuir uma, pode cadastrá-la como `KILO_API_KEY`.
+- Se você hospedar seu próprio gateway FreeLLM/FreeLLMAPI, pode substituir o endereço com `FREELLM_BASE_URL` e informar a chave unificada em `FREELLM_API_KEY`. A URL precisa estar acessível publicamente a partir da Vercel.
+
+O painel da reunião mostra o modelo atribuído a cada conselheiro, o estado da resposta e a transcrição. Ao iniciar a reunião, o primeiro conselheiro responde; **Próximo participante** chama o motor correspondente e inclui as falas anteriores no contexto.
+
+**Limites e privacidade:** o pool gratuito do Kilo tem limites por IP (a documentação de catálogo consultada informa 200 requisições por hora para os modelos free), a lista muda com frequência e pode haver indisponibilidade. Alguns provedores gratuitos podem registrar prompts e usá-los para melhoria/treinamento; não envie informações pessoais ou confidenciais. O gateway não garante dez provedores distintos permanentes: a aplicação usa os modelos de texto gratuitos disponíveis e repete o fallback automático se o catálogo oferecer menos opções.
+
+A fala em áudio dos avatares ainda é uma integração separada: os motores já podem produzir as intervenções em texto, mas o TTS/áudio PCM e a sincronização labial ainda precisam ser conectados.
