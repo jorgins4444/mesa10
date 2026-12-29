@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getFreeEngineAssignments, getGatewayBaseUrl, getGatewayHeaders, getParticipantSystemPrompt } from "@/lib/ai-engines";
+import { getFallbackModelId, getFreeEngineAssignments, getGatewayBaseUrl, getGatewayHeaders, getParticipantSystemPrompt } from "@/lib/ai-engines";
 import { participants } from "@/lib/participants";
 
 export const runtime = "nodejs";
@@ -32,9 +32,9 @@ export async function POST(request: NextRequest) {
   ];
 
   const assignments = await getFreeEngineAssignments();
-  const selected = assignments[participant.id] || { id: "kilo-auto/free", name: "Kilo Auto Free" };
+  const selected = assignments[participant.id] || { id: getFallbackModelId(), name: "Free gateway automatic fallback" };
   const baseUrl = getGatewayBaseUrl();
-  const candidates = [selected.id, "kilo-auto/free"].filter((value, index, all) => all.indexOf(value) === index);
+  const candidates = [selected.id, getFallbackModelId()].filter((value, index, all) => all.indexOf(value) === index);
   let lastError = "Nenhum motor gratuito respondeu.";
 
   for (const model of candidates) {
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
         participantName: participant.name,
         content: content.trim(),
         model,
-        engineName: model === selected.id ? selected.name : "Kilo Auto Free (fallback)",
+        engineName: model === selected.id ? selected.name : "Gateway automático (fallback)",
         provider: response.headers.get("x-kilo-provider") || response.headers.get("x-freellm-provider") || "FreeLLM/Kilo Gateway",
         free: true,
       });
