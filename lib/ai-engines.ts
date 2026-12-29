@@ -1,6 +1,6 @@
 import { participants } from "@/lib/participants";
 
-export type FreeEngine = { id: string; name: string; free: true };
+export type FreeEngine = { id: string; name: string; free: true };\ntype CatalogModel = { id?: string; name?: string; isFree?: boolean; pricing?: { prompt?: string | number; completion?: string | number }; architecture?: { input_modalities?: string[]; output_modalities?: string[] } };
 
 const DEFAULT_GATEWAY = "https://api.kilo.ai/api/gateway";
 const FALLBACK_MODEL = "kilo-auto/free";
@@ -30,9 +30,9 @@ export async function getFreeEngineAssignments(): Promise<Record<string, FreeEng
     });
     if (!response.ok) throw new Error(`Catalogo de modelos respondeu HTTP ${response.status}`);
     const payload = await response.json();
-    const rows = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.models) ? payload.models : [];
+    const rows: CatalogModel[] = Array.isArray(payload?.data) ? payload.data as CatalogModel[] : Array.isArray(payload?.models) ? payload.models as CatalogModel[] : [];
     const freeModels = rows
-      .filter((model: any) => {
+      .filter((model) => {
         const prompt = Number(model?.pricing?.prompt);
         const completion = Number(model?.pricing?.completion);
         return model?.isFree === true && prompt === 0 && completion === 0 &&
@@ -41,7 +41,7 @@ export async function getFreeEngineAssignments(): Promise<Record<string, FreeEng
           model?.architecture?.input_modalities?.includes("text") &&
           model?.architecture?.output_modalities?.includes("text");
       })
-      .map((model: any) => ({ id: model.id, name: model.name || model.id, free: true as const }))
+      .map((model) => ({ id: model.id as string, name: model.name || model.id as string, free: true as const }))
       .sort((a: FreeEngine, b: FreeEngine) => a.id.localeCompare(b.id));
 
     const fallbackId = getFallbackModelId();
