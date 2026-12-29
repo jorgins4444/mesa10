@@ -22,7 +22,7 @@ export default function LiveAvatarPanel() {
       const response = await fetch("/api/liveavatar/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ participantId }),
+        body: JSON.stringify({ participantId: String(participantId).trim(), participantName: participants.find((item) => item.id === participantId)?.name }),
       });
       const payload = await response.json();
       if (!response.ok || !payload.sessionToken) throw new Error(payload.error || "Não foi possível criar a sessão.");
