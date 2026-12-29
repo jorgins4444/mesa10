@@ -9,7 +9,11 @@ export function getGatewayBaseUrl() {
   return (process.env.FREELLM_BASE_URL || DEFAULT_GATEWAY).replace(/\/+$/, "");
 }
 
-export function getFallbackModelId() {\n  return process.env.FREELLM_BASE_URL ? "auto" : FALLBACK_MODEL;\n}\n\nexport function getGatewayHeaders() {
+export function getFallbackModelId() {
+  return process.env.FREELLM_BASE_URL ? "auto" : FALLBACK_MODEL;
+}
+
+export function getGatewayHeaders() {
   const key = process.env.FREELLM_API_KEY || process.env.KILO_API_KEY;
   return {
     "Content-Type": "application/json",
@@ -40,16 +44,22 @@ export async function getFreeEngineAssignments(): Promise<Record<string, FreeEng
       .map((model: any) => ({ id: model.id, name: model.name || model.id, free: true as const }))
       .sort((a: FreeEngine, b: FreeEngine) => a.id.localeCompare(b.id));
 
-    const fallbackId = getFallbackModelId();\n    const fallback: FreeEngine = { id: fallbackId, name: fallbackId === "auto" ? "FreeLLM Auto (roteamento automático)" : "Kilo Auto Free (roteamento automático)", free: true };
+    const fallbackId = getFallbackModelId();
+    const fallback: FreeEngine = {
+      id: fallbackId,
+      name: fallbackId === "auto" ? "FreeLLM Auto (roteamento automático)" : "Kilo Auto Free (roteamento automático)",
+      free: true,
+    };
     return Object.fromEntries(participants.map((participant, index) => [
       participant.id,
       freeModels.length > 0 ? freeModels[index % freeModels.length] : fallback,
     ]));
   } catch (error) {
     console.error("Falha ao consultar catálogo FreeLLM/Kilo:", error);
+    const fallbackId = getFallbackModelId();
     return Object.fromEntries(participants.map((participant) => [
       participant.id,
-      { id: getFallbackModelId(), name: getFallbackModelId() === "auto" ? "FreeLLM Auto (fallback)" : "Kilo Auto Free (fallback)", free: true as const },
+      { id: fallbackId, name: fallbackId === "auto" ? "FreeLLM Auto (fallback)" : "Kilo Auto Free (fallback)", free: true as const },
     ]));
   }
 }
