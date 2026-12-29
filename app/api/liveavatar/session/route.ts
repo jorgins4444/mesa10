@@ -30,7 +30,7 @@ async function getPublicStockAvatar(apiKey: string) {
   if (!Array.isArray(avatars)) throw new Error("A LiveAvatar não retornou a lista de avatares públicos.");
   const available = avatars.find((avatar: any) =>
     typeof avatar?.id === "string" && avatar.is_expired !== true &&
-    (avatar.type === "VIDEO" || avatar.type === "PHOTO")
+    avatar.type === "VIDEO"
   );
   if (!available) throw new Error("Nenhum avatar público disponível foi encontrado na sua conta LiveAvatar.");
   return { id: available.id as string, name: String(available.name || "Avatar stock público") };
