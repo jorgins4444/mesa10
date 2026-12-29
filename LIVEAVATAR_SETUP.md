@@ -8,7 +8,7 @@ Cadastre estas variáveis no projeto da Vercel em **Settings → Environment Var
 
 - `LIVEAVATAR_API_KEY`: API key criada no painel LiveAvatar. É um segredo de servidor; nunca use o prefixo `NEXT_PUBLIC_`.
 - `LIVEAVATAR_SANDBOX`: `true` para teste sem consumir créditos. Para produção, defina `false`.
-- `LIVEAVATAR_AVATAR_ID`: ID de um avatar da sua conta. Pode ficar vazio no Sandbox, que usa o avatar de teste oficial.
+- `LIVEAVATAR_SANDBOX`: para os dez Avatar IDs configurados, use `false`. O Sandbox aceita apenas o avatar de demonstração oficial e não aceita os IDs personalizados/stock do conselho.\n\nOs nove IDs fornecidos pelo proprietário estão mapeados no servidor, na ordem dos dez participantes. A Contestadora usa o avatar stock público **Alessandra in Black Suit (landscape)**, ID `9c59a215-4c9f-478f-9d95-edca74c7b0d0`. Não é necessário criar dez variáveis de ambiente para os IDs.
 
 Não cole a API key em código, GitHub, mensagens ou variáveis públicas do navegador.
 
@@ -24,10 +24,10 @@ Não cole a API key em código, GitHub, mensagens ou variáveis públicas do nav
 
 - A API Route `POST /api/liveavatar/session` cria o token LITE no servidor.
 - O Web SDK oficial `@heygen/liveavatar-web-sdk` inicia/encerra a sessão e conecta o vídeo WebRTC.
-- O painel de reunião exibe o vídeo do avatar e seu estado de conexão.
+- O painel exibe dez vídeos em simultâneo, com estado individual de conexão e encerramento conjunto.\n- Cada sessão usa o Avatar ID correspondente; a API key continua exclusivamente no servidor.\n- Dez sessões LITE simultâneas consomem aproximadamente 10 créditos por minuto no total.
 - O token da sessão é entregue ao navegador; a API key principal permanece no servidor.
 
-**Importante:** esta etapa conecta e exibe a transmissão do avatar. Para fazê-lo falar com as respostas das dez IAs, ainda precisamos conectar o pipeline TTS do MESA 10 ao WebSocket de áudio da sessão. A LiveAvatar LITE exige áudio PCM 16-bit, mono, 24 kHz, codificado em Base64; a integração de TTS/áudio será uma etapa separada. Não considerar a fala sincronizada como validada até esse teste.
+**Importante:** esta etapa conecta e exibe as dez transmissões do avatar. Para fazê-lo falar com as respostas das dez IAs, ainda precisamos conectar o pipeline TTS do MESA 10 ao WebSocket de áudio da sessão. A LiveAvatar LITE exige áudio PCM 16-bit, mono, 24 kHz, codificado em Base64; a integração de TTS/áudio será uma etapa separada. Não considerar a fala sincronizada como validada até esse teste. A abertura das dez sessões ainda depende dos limites, créditos e permissões da conta LiveAvatar; o código não inicia transmissões automaticamente ao abrir a página.
 
 ## Referências
 
